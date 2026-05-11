@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Analytics – InventIQ{% endblock %}
+{% block page_title %}Data Analytics{% endblock %}
+{% block page_subtitle %}Deep-dive into sales trends, seasonal patterns, and business insights{% endblock %}
+
+{% block content %}
+
+<!-- Loading Overlay -->
+<div id="analytics-loading" class="fixed inset-0 z-50 bg-surface-900/80 backdrop-blur-sm
+     flex items-center justify-center transition-opacity duration-500">
+  <div class="text-center">
+    <div class="w-12 h-12 border-3 border-brand-500 border-t-transparent rounded-full
+                animate-spin mx-auto mb-4 border-4"></div>
+    <p class="text-sm text-gray-400">Loading analytics data…</p>
+  </div>
+</div>
+
+<!-- ── Row 1: Monthly Trend + Seasonal ──────────────────────────────────── -->
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-5 mb-5">
+  <div class="glass hover-glow rounded-2xl p-5">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h3 class="text-sm font-semibold text-white">Monthly Sales Trend</h3>
+        <p class="text-xs text-gray-500 mt-0.5">Total units sold per month</p>
+      </div>
+      <span class="text-xs text-brand-400 bg-brand-500/10 px-2 py-1 rounded-lg">Line</span>
+    </div>
+    <div class="chart-container" style="height:220px">
+      <canvas id="monthlyTrendChart"></canvas>
+    </div>
+  </div>
+
+  <div class="glass hover-glow rounded-2xl p-5">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h3 class="text-sm font-semibold text-white">Seasonal Demand Patterns</h3>
+        <p class="text-xs text-gray-500 mt-0.5">Quarterly demand distribution</p>
+      </div>
+      <span class="text-xs text-purple-400 bg-purple-500/10 px-2 py-1 rounded-lg">Bar</span>
+    </div>
+    <div class="chart-container" style="height:220px">
+      <canvas id="seasonalChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ── Row 2: Category + Region ──────────────────────────────────────────── -->
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-5 mb-5">
+  <div class="glass hover-glow rounded-2xl p-5">
+    <div class="mb-4">
+      <h3 class="text-sm font-semibold text-white">Category Performance</h3>
+      <p class="text-xs text-gray-500 mt-0.5">Sales volume by product category</p>
+    </div>
+    <div class="chart-container" style="height:220px">
+      <canvas id="categoryPerfChart"></canvas>
+    </div>
+  </div>
+
+  <div class="glass hover-glow rounded-2xl p-5">
+    <div class="mb-4">
+      <h3 class="text-sm font-semibold text-white">Region Performance</h3>
+      <p class="text-xs text-gray-500 mt-0.5">Sales volume by region</p>
+    </div>
+    <div class="chart-container" style="height:220px">
+      <canvas id="regionPerfChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ── Row 3: Promotion Impact + Weather Impact ───────────────────────────── -->
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-5">
+
+  <!-- Promotion Impact -->
+  <div class="glass hover-glow rounded-2xl p-5">
+    <div class="mb-4">
+      <h3 class="text-sm font-semibold text-white">Promotion Impact</h3>
+      <p class="text-xs text-gray-500 mt-0.5">Avg. sales with vs. without promo</p>
+    </div>
+    <div class="chart-container" style="height:200px">
+      <canvas id="promoChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Weather Impact -->
+  <div class="glass hover-glow rounded-2xl p-5">
+    <div class="mb-4">
+      <h3 class="text-sm font-semibold text-white">Weather Impact on Sales</h3>
+      <p class="text-xs text-gray-500 mt-0.5">Average units sold by weather condition</p>
+    </div>
+    <div class="chart-container" style="height:200px">
+      <canvas id="weatherChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Discount Impact -->
+  <div class="glass hover-glow rounded-2xl p-5">
+    <div class="mb-4">
+      <h3 class="text-sm font-semibold text-white">Discount Impact</h3>
+      <p class="text-xs text-gray-500 mt-0.5">Avg. sales by discount percentage</p>
+    </div>
+    <div class="chart-container" style="height:200px">
+      <canvas id="discountChart"></canvas>
+    </div>
+  </div>
+</div>
+
+
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

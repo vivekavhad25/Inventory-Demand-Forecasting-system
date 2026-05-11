@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+{% block title %}Demand Forecasting – InventIQ{% endblock %}
+{% block page_title %}Demand Forecasting{% endblock %}
+{% block page_subtitle %}AI-powered demand predictions with machine learning{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 xl:grid-cols-5 gap-6">
+
+  <!-- ── Input Form ─────────────────────────────────────────────────────── -->
+  <div class="xl:col-span-2">
+    <form method="POST" id="forecast-form" class="glass hover-glow rounded-2xl overflow-hidden">
+      <!-- Form Header -->
+      <div class="px-6 py-4 border-b border-white/5 bg-gradient-to-r from-brand-600/20 to-purple-600/10">
+        <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+          <svg class="w-4 h-4 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+          </svg>
+          Forecast Parameters
+        </h3>
+      </div>
+
+      <div class="p-6 space-y-4">
+
+        <!-- Store + Product -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="form-label" for="store_id">Store</label>
+            <select name="store_id" id="store_id" class="form-select">
+              {% for s in stores %}
+              <option value="{{ s }}" {% if result and result.input.Store_ID == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="product_id">Product</label>
+            <select name="product_id" id="product_id" class="form-select">
+              {% for p in products %}
+              <option value="{{ p }}" {% if result and result.input.Product_ID == p %}selected{% endif %}>{{ prod_name_map[p] }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <!-- Category + Region -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="form-label" for="category">Category</label>
+            <select name="category" id="category" class="form-select">
+              {% for c in categories %}
+              <option value="{{ c }}" {% if result and result.input.Category == c %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="region">Region</label>
+            <select name="region" id="region" class="form-select">
+              {% for r in regions %}
+              <option value="{{ r }}" {% if result and result.input.Region == r %}selected{% endif %}>{{ r }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <!-- Inventory Level -->
+        <div>
+          <label class="form-label" for="inventory_level">
+            Current Inventory Level
+            <span class="ml-1 text-brand-400 font-semibold" id="inv-display">{% if result %}{{ result.input.Inventory_Level | int }}{% else %}100{% endif %}</span> units
+          </label>
+          <input type="range" name="inventory_level" id="inventory_level"
+                 min="0" max="1000" value="{% if result %}{{ result.input.Inventory_Level | int }}{% else %}100{% endif %}"
+                 class="w-full mt-1 accent-brand-500"
+                 oninput="document.getElementById('inv-display').textContent=this.value" />
+          <div class="flex justify-between text-xs text-gray-600 mt-0.5">
+            <span>0</span><span>1000</span>
+          </div>
+        </div>
+
+        <!-- Price + Discount -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="form-label" for="price">Price (₹)</label>
+            <input type="number" name="price" id="price" value="{% if result %}{{ result.input.Price }}{% else %}99.99{% endif %}" step="0.01"
+                   min="1" class="form-input" placeholder="99.99" />
+          </div>
+          <div>
+            <label class="form-label" for="discount">Discount (%)</label>
+            <select name="discount" id="discount" class="form-select">
+              {% for d in [0,5,10,15,20,25,30] %}
+              <option value="{{ d }}" {% if result and result.input.Discount == d %}selected{% elif not result and d == 0 %}selected{% endif %}>{{ d }}%</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <!-- Weather + Promotion -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="form-label" for="weather">Weather</label>
+            <select name="weather" id="weather" class="form-select">
+              {% for w in weathers %}
+              <option value="{{ w }}" {% if result and result.input.Weather_Condition == w %}selected{% endif %}>{{ w }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="promotion">Promotion Active</label>
+            <select name="promotion" id="promotion" class="form-select">
+              <option value="0" {% if result and result.input.Holiday_Promotion == 0 %}selected{% endif %}>❌ No</option>
+              <option value="1" {% if result and result.input.Holiday_Promotion == 1 %}selected{% endif %}>✅ Yes</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Forecast Duration -->
+        <div>
+          <label class="form-label" for="forecast_days">
+            Forecast Duration:
+            <span class="text-brand-400 font-semibold" id="days-display">{% if result %}{{ result.days }}{% else %}30{% endif %}</span> days
+          </label>
+          <input type="range" name="forecast_days" id="forecast_days"
+                 min="1" max="90" value="{% if result %}{{ result.days }}{% else %}30{% endif %}"
+                 class="w-full mt-1 accent-brand-500"
+                 oninput="document.getElementById('days-display').textContent=this.value" />
+          <div class="flex justify-between text-xs text-gray-600 mt-0.5">
+            <span>1 day</span><span>90 days</span>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" id="forecast-btn"
+                class="w-full py-3 rounded-xl bg-gradient-to-r from-brand-600 to-purple-600
+                       text-white text-sm font-semibold shadow-lg shadow-brand-500/25
+                       hover:from-brand-500 hover:to-purple-500
+                       active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+          Generate Forecast
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ── Results ────────────────────────────────────────────────────────── -->
+  <div class="xl:col-span-3 space-y-5">
+
+    {% if result %}
+
+    <!-- Prediction Cards -->
+    <div class="grid grid-cols-4 gap-4 animate-slide-up">
+      <div class="glass hover-glow rounded-2xl p-5 border border-brand-500/30 relative overflow-hidden col-span-1">
+        <div class="absolute inset-0 bg-gradient-to-br from-brand-500/10 to-purple-600/5"></div>
+        <p class="text-xs text-gray-500 uppercase tracking-wider relative">Predicted Demand</p>
+        <p class="text-4xl font-black text-white mt-2 relative">{{ result.prediction }}</p>
+        <p class="text-xs text-brand-400 mt-1 relative">Units</p>
+      </div>
+      <div class="glass hover-glow rounded-2xl p-5 col-span-1">
+        <p class="text-xs text-gray-500 uppercase tracking-wider">Confidence Range</p>
+        <p class="text-2xl font-bold text-white mt-2">{{ result.conf_low }}–{{ result.conf_high }}</p>
+        <p class="text-xs text-gray-500 mt-1">88% – 112% range</p>
+      </div>
+      <div class="glass hover-glow rounded-2xl p-5 col-span-1">
+        <p class="text-xs text-gray-500 uppercase tracking-wider">Available Stock</p>
+        <p class="text-2xl font-bold text-white mt-2">{{ result.available_stock }}</p>
+        <p class="text-xs text-gray-500 mt-1">Units currently in store</p>
+      </div>
+      <!-- Restock -->
+      <div class="glass hover-glow rounded-2xl p-5 border
+                  {% if result.restock_qty > 0 %}border-rose-500/30{% else %}border-emerald-500/30{% endif %}
+                  col-span-1">
+        <p class="text-xs text-gray-500 uppercase tracking-wider">Restock Qty</p>
+        <p class="text-2xl font-bold mt-2
+                  {% if result.restock_qty > 0 %}text-rose-400{% else %}text-emerald-400{% endif %}">
+          +{{ result.restock_qty }}
+        </p>
+        <p class="text-xs text-gray-500 mt-1">Units to order</p>
+      </div>
+    </div>
+
+    <!-- Action Banner -->
+    <div class="animate-slide-up rounded-2xl px-5 py-4 border
+                {% if result.restock_qty > 0 %}bg-rose-500/10 border-rose-500/30 text-rose-400
+                {% else %}bg-emerald-500/10 border-emerald-500/30 text-emerald-400{% endif %}
+                font-semibold text-sm flex items-center gap-3">
+      <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        {% if result.restock_qty > 0 %}
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        {% else %}
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        {% endif %}
+      </svg>
+      {{ result.action }}
+    </div>
+
+    <div class="glass hover-glow rounded-2xl p-5 animate-slide-up">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-sm font-semibold text-white">{{ result.days }}-Day Demand Forecast</h3>
+          <p class="text-xs text-gray-500 mt-0.5">Predicted daily demand using ML model</p>
+        </div>
+        <span class="text-xs text-brand-400 bg-brand-500/10 px-3 py-1 rounded-lg">
+          {{ result.days }} days
+        </span>
+      </div>
+      <div class="chart-container" style="height:250px">
+        <canvas id="forecastChart"></canvas>
+      </div>
+    </div>
+
+    <div class="glass hover-glow rounded-2xl p-5 animate-slide-up">
+      <h3 class="text-sm font-semibold text-white mb-3">📊 Forecast Insights</h3>
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div class="bg-surface-700/50 rounded-xl p-3">
+          <p class="text-xs text-gray-500">Store</p>
+          <p class="text-white font-medium mt-0.5">{{ result.input.Store_ID }}</p>
+        </div>
+        <div class="bg-surface-700/50 rounded-xl p-3">
+          <p class="text-xs text-gray-500">Product</p>
+          <p class="text-white font-medium mt-0.5">{{ prod_name_map[result.input.Product_ID] }}</p>
+        </div>
+        <div class="bg-surface-700/50 rounded-xl p-3">
+          <p class="text-xs text-gray-500">Price</p>
+          <p class="text-white font-medium mt-0.5">₹{{ result.input.Price }}</p>
+        </div>
+        <div class="bg-surface-700/50 rounded-xl p-3">
+          <p class="text-xs text-gray-500">Discount</p>
+          <p class="text-white font-medium mt-0.5">{{ result.input.Discount }}%</p>
+        </div>
+        <div class="bg-surface-700/50 rounded-xl p-3">
+          <p class="text-xs text-gray-500">Weather</p>
+          <p class="text-white font-medium mt-0.5">{{ result.input.Weather_Condition }}</p>
+        </div>
+        <div class="bg-surface-700/50 rounded-xl p-3">
+          <p class="text-xs text-gray-500">Promotion</p>
+          <p class="text-white font-medium mt-0.5">{{ '✅ Active' if result.input.Holiday_Promotion else '❌ None' }}</p>
+        </div>
+      </div>
+    </div>
+
+    {% else %}
+    <!-- Placeholder -->
+    <div class="flex flex-col items-center justify-center h-full min-h-96
+                glass rounded-2xl border border-dashed border-white/10 p-12 text-center">
+      <div class="w-16 h-16 rounded-2xl bg-brand-500/10 flex items-center justify-center mb-4">
+        <svg class="w-8 h-8 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M13 10V3L4 14h7v7l9-11h-7z"/>
+        </svg>
+      </div>
+      <h3 class="text-base font-semibold text-gray-300 mb-2">Ready to Forecast</h3>
+      <p class="text-sm text-gray-600 max-w-xs">
+        Fill in the parameters on the left and click "Generate Forecast" to see AI-powered demand predictions.
+      </p>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<script>
+  // Auto-update category based on selected product
+  const prodCatMap = {{ prod_cat_map | tojson | safe }};
+  const productSelect = document.getElementById('product_id');
+  const categorySelect = document.getElementById('category');
+
+  if (productSelect && categorySelect && Object.keys(prodCatMap).length > 0) {
+    productSelect.addEventListener('change', function() {
+      const selectedProduct = this.value;
+      if (prodCatMap[selectedProduct]) {
+        categorySelect.value = prodCatMap[selectedProduct];
+      }
+    });
+    // Trigger on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      productSelect.dispatchEvent(new Event('change'));
+    });
+  }
+</script>
+
+{% if result %}
+<script>
+  const labels  = {{ result.series_labels | tojson }};
+  const values  = {{ result.series_values | tojson }};
+  const demand  = {{ result.prediction }};
+</script>
+<script src="{{ url_for('static', filename='js/forecast.js') }}"></script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – InventIQ{% endblock %}
+{% block page_title %}Analytics Dashboard{% endblock %}
+{% block page_subtitle %}Real-time inventory intelligence & demand overview{% endblock %}
+
+{% block content %}
+
+<!-- ── KPI Cards ─────────────────────────────────────────────────────────── -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+
+  {% set kpis = [
+    ('total-sales',      'Total Units Sold',    '–',   'emerald',
+     'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z'),
+    ('total-inventory',  'Total Inventory',     '–',   'blue',
+     'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'),
+    ('avg-price',        'Avg. Price (₹)',       '–',   'violet',
+     'M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4'),
+    ('low-stock',        'Low-Stock SKUs',       '–',   'rose',
+     'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z'),
+  ] %}
+
+  {% for id, label, val, color, icon_path in kpis %}
+  <div class="relative group glass hover-glow rounded-2xl p-5
+              hover:border-{{ color }}-500/30 overflow-hidden">
+    <!-- Gradient blob -->
+    <div class="absolute -top-6 -right-6 w-24 h-24 rounded-full
+                bg-{{ color }}-500/10 blur-2xl group-hover:bg-{{ color }}-500/20 transition-all duration-500"></div>
+    <div class="flex items-start justify-between relative">
+      <div>
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wider">{{ label }}</p>
+        <p class="mt-2 text-3xl font-bold text-white" id="{{ id }}">{{ val }}</p>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-{{ color }}-500/15 flex items-center justify-center flex-shrink-0">
+        <svg class="w-5 h-5 text-{{ color }}-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ icon_path }}"/>
+        </svg>
+      </div>
+    </div>
+    <p class="mt-3 text-xs text-gray-600 relative" id="{{ id }}-sub">Loading…</p>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ── Row 1: Sales Trend + Category ─────────────────────────────────────── -->
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-5">
+
+  <!-- Monthly Sales Trend -->
+  <div class="xl:col-span-2 glass hover-glow rounded-2xl p-5">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h3 class="text-sm font-semibold text-white">Monthly Sales Trend</h3>
+        <p class="text-xs text-gray-500 mt-0.5">Units sold per month across all stores</p>
+      </div>
+      <span class="text-xs text-brand-400 bg-brand-500/10 px-2 py-1 rounded-lg">2023–2024</span>
+    </div>
+    <div class="chart-container" style="height:220px">
+      <canvas id="monthlyChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Category Pie -->
+  <div class="glass hover-glow rounded-2xl p-5">
+    <div class="mb-4">
+      <h3 class="text-sm font-semibold text-white">Category Breakdown</h3>
+      <p class="text-xs text-gray-500 mt-0.5">Sales by product category</p>
+    </div>
+    <div class="chart-container" style="height:200px">
+      <canvas id="categoryChart"></canvas>
+    </div>
+    <div id="category-legend" class="mt-3 space-y-1.5"></div>
+  </div>
+</div>
+
+<!-- ── Row 2: Top Products + Region + Alerts ──────────────────────────────── -->
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+
+  <!-- Top Products -->
+  <div class="glass hover-glow rounded-2xl p-5">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-sm font-semibold text-white">Top 5 Products</h3>
+      <span class="text-xs text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg">By Units Sold</span>
+    </div>
+    <div id="top-products" class="space-y-3">
+      <!-- JS filled -->
+      <div class="animate-pulse space-y-3">
+        <div class="h-8 bg-surface-700 rounded-xl"></div>
+        <div class="h-8 bg-surface-700 rounded-xl"></div>
+        <div class="h-8 bg-surface-700 rounded-xl"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Region Bar -->
+  <div class="glass hover-glow rounded-2xl p-5">
+    <div class="mb-4">
+      <h3 class="text-sm font-semibold text-white">Region Performance</h3>
+      <p class="text-xs text-gray-500 mt-0.5">Total sales by region</p>
+    </div>
+    <div class="chart-container" style="height:220px">
+      <canvas id="regionChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Low Stock Alerts -->
+  <div class="glass hover-glow rounded-2xl p-5">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-sm font-semibold text-white">Low Stock Alerts</h3>
+      <span class="text-xs text-rose-400 bg-rose-500/10 px-2 py-1 rounded-lg" id="alert-count">–</span>
+    </div>
+    <div id="low-stock-list" class="space-y-2 max-h-64 overflow-y-auto pr-1 scrollbar-thin">
+      <div class="animate-pulse space-y-2">
+        <div class="h-10 bg-surface-700 rounded-xl"></div>
+        <div class="h-10 bg-surface-700 rounded-xl"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
